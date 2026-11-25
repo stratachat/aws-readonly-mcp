@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 from collections.abc import Callable
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
@@ -19,6 +20,10 @@ from botocore.exceptions import BotoCoreError, ClientError
 from mcp.server.fastmcp import FastMCP
 
 mcp = FastMCP("aws-readonly")
+
+# Default for every regional tool's `region` argument. Read once at startup;
+# Cost Explorer is global and always uses us-east-1.
+DEFAULT_REGION = os.environ.get("AWS_DEFAULT_REGION") or "us-east-1"
 
 # Prefixes alone are unsafe: GetSessionToken issues credentials, for example.
 # Add a new operation only after reviewing its read-only semantics.
@@ -165,7 +170,7 @@ def _ec2_summary(response: dict[str, Any]) -> dict[str, Any]:
 
 @mcp.tool()
 def list_ec2_instances(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     limit: int = 100,
     next_token: str | None = None,
 ) -> str:
@@ -198,19 +203,19 @@ def get_s3_bucket_location(bucket: str) -> str:
 
 
 @mcp.tool()
-def get_s3_bucket_versioning(bucket: str, region: str = "us-east-1") -> str:
+def get_s3_bucket_versioning(bucket: str, region: str = DEFAULT_REGION) -> str:
     """Inspect versioning/MFA delete settings. Absent Status means versioning was never enabled."""
     return _aws_call("s3", "get_bucket_versioning", region=region, Bucket=bucket)
 
 
 @mcp.tool()
-def get_s3_bucket_encryption(bucket: str, region: str = "us-east-1") -> str:
+def get_s3_bucket_encryption(bucket: str, region: str = DEFAULT_REGION) -> str:
     """Inspect a bucket's default server-side encryption configuration."""
     return _aws_call("s3", "get_bucket_encryption", region=region, Bucket=bucket)
 
 
 @mcp.tool()
-def get_s3_public_access_block(bucket: str, region: str = "us-east-1") -> str:
+def get_s3_public_access_block(bucket: str, region: str = DEFAULT_REGION) -> str:
     """Inspect bucket-level Block Public Access; this alone does not determine effective public access."""
     return _aws_call("s3", "get_public_access_block", region=region, Bucket=bucket)
 
@@ -220,7 +225,7 @@ def list_s3_objects(
     bucket: str,
     prefix: str = "",
     delimiter: str | None = None,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     limit: int = 100,
     continuation_token: str | None = None,
 ) -> str:
@@ -244,7 +249,7 @@ def list_s3_objects(
 def head_s3_object(
     bucket: str,
     key: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     version_id: str | None = None,
 ) -> str:
     """Inspect size, content type, metadata, ETag, and encryption without reading the body."""
@@ -285,7 +290,7 @@ def _object_content(response: dict[str, Any], max_bytes: int) -> dict[str, Any]:
 def get_s3_object(
     bucket: str,
     key: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     max_bytes: int = 64 * 1024,
     version_id: str | None = None,
 ) -> str:
@@ -309,7 +314,7 @@ def get_s3_object(
 
 @mcp.tool()
 def list_ecs_clusters(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     limit: int = 100,
     next_token: str | None = None,
 ) -> str:
@@ -324,7 +329,7 @@ def list_ecs_clusters(
 
 
 @mcp.tool()
-def describe_ecs_clusters(clusters: list[str], region: str = "us-east-1") -> str:
+def describe_ecs_clusters(clusters: list[str], region: str = DEFAULT_REGION) -> str:
     """Inspect 1..100 cluster names/ARNs: counts, capacity, settings, and tags.
 
     Check failures as well as clusters; AWS can return partial results.
@@ -341,7 +346,7 @@ def describe_ecs_clusters(clusters: list[str], region: str = "us-east-1") -> str
 @mcp.tool()
 def list_ecs_services(
     cluster: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     limit: int = 100,
     next_token: str | None = None,
 ) -> str:
@@ -360,7 +365,7 @@ def list_ecs_services(
 def describe_ecs_services(
     cluster: str,
     services: list[str],
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
 ) -> str:
     """Inspect 1..10 service names/ARNs: counts, deployments, events, networking, tags.
 
@@ -379,7 +384,7 @@ def describe_ecs_services(
 @mcp.tool()
 def list_ecs_tasks(
     cluster: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     service_name: str | None = None,
     desired_status: Literal["RUNNING", "STOPPED"] = "RUNNING",
     family: str | None = None,
@@ -403,7 +408,7 @@ def list_ecs_tasks(
 
 @mcp.tool()
 def describe_ecs_tasks(
-    cluster: str, tasks: list[str], region: str = "us-east-1"
+    cluster: str, tasks: list[str], region: str = DEFAULT_REGION
 ) -> str:
     """Inspect 1..100 task IDs/ARNs: containers, exit codes, stopped reasons, ENIs, tags.
 
@@ -421,7 +426,7 @@ def describe_ecs_tasks(
 
 @mcp.tool()
 def list_ecs_task_definitions(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     family_prefix: str | None = None,
     status: Literal["ACTIVE", "INACTIVE", "DELETE_IN_PROGRESS"] = "ACTIVE",
     limit: int = 100,
@@ -441,7 +446,7 @@ def list_ecs_task_definitions(
 
 @mcp.tool()
 def describe_ecs_task_definition(
-    task_definition: str, region: str = "us-east-1"
+    task_definition: str, region: str = DEFAULT_REGION
 ) -> str:
     """Inspect an ARN or family[:revision]: images, CPU/memory, roles, log configuration.
 
@@ -460,7 +465,7 @@ def describe_ecs_task_definition(
 @mcp.tool()
 def list_ecs_container_instances(
     cluster: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     status: Literal[
         "ACTIVE", "DRAINING", "REGISTERING", "DEREGISTERING", "REGISTRATION_FAILED"
     ] = "ACTIVE",
@@ -483,7 +488,7 @@ def list_ecs_container_instances(
 def describe_ecs_container_instances(
     cluster: str,
     container_instances: list[str],
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
 ) -> str:
     """Inspect 1..100 container instance IDs/ARNs: EC2 IDs, resources, agent state, health.
 
@@ -503,7 +508,7 @@ def describe_ecs_container_instances(
 
 @mcp.tool()
 def list_lambda_functions(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     limit: int = 50,
     marker: str | None = None,
 ) -> str:
@@ -519,7 +524,7 @@ def list_lambda_functions(
 
 @mcp.tool()
 def get_lambda_function(
-    function_name: str, region: str = "us-east-1", qualifier: str | None = None
+    function_name: str, region: str = DEFAULT_REGION, qualifier: str | None = None
 ) -> str:
     """Inspect a function's runtime, role, limits, VPC, layers, and environment.
 
@@ -537,7 +542,7 @@ def get_lambda_function(
 
 @mcp.tool()
 def list_lambda_event_source_mappings(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     function_name: str | None = None,
     limit: int = 100,
     marker: str | None = None,
@@ -557,7 +562,7 @@ def list_lambda_event_source_mappings(
 
 @mcp.tool()
 def describe_rds_instances(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     db_instance_identifier: str | None = None,
     limit: int = 100,
     marker: str | None = None,
@@ -577,7 +582,7 @@ def describe_rds_instances(
 
 @mcp.tool()
 def describe_rds_clusters(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     db_cluster_identifier: str | None = None,
     limit: int = 100,
     marker: str | None = None,
@@ -597,7 +602,7 @@ def describe_rds_clusters(
 
 @mcp.tool()
 def list_sqs_queues(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     name_prefix: str | None = None,
     limit: int = 100,
     next_token: str | None = None,
@@ -613,7 +618,7 @@ def list_sqs_queues(
 
 
 @mcp.tool()
-def get_sqs_queue_attributes(queue_url: str, region: str = "us-east-1") -> str:
+def get_sqs_queue_attributes(queue_url: str, region: str = DEFAULT_REGION) -> str:
     """Inspect a queue by URL: approximate message counts, timeouts, redrive policy, access policy.
 
     Message bodies are never read.
@@ -630,7 +635,7 @@ def get_sqs_queue_attributes(queue_url: str, region: str = "us-east-1") -> str:
 @mcp.tool()
 def list_sqs_dead_letter_source_queues(
     queue_url: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     limit: int = 100,
     next_token: str | None = None,
 ) -> str:
@@ -647,7 +652,7 @@ def list_sqs_dead_letter_source_queues(
 
 @mcp.tool()
 def list_cloudformation_stacks(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     status_filter: list[str] | None = None,
     next_token: str | None = None,
 ) -> str:
@@ -666,7 +671,7 @@ def list_cloudformation_stacks(
 
 @mcp.tool()
 def describe_cloudformation_stacks(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     stack_name: str | None = None,
     next_token: str | None = None,
 ) -> str:
@@ -684,7 +689,7 @@ def describe_cloudformation_stacks(
 
 @mcp.tool()
 def list_cloudformation_stack_resources(
-    stack_name: str, region: str = "us-east-1", next_token: str | None = None
+    stack_name: str, region: str = DEFAULT_REGION, next_token: str | None = None
 ) -> str:
     """List a stack's resources with logical/physical IDs, types, and status. Continue with NextToken."""
     return _aws_call(
@@ -698,7 +703,7 @@ def list_cloudformation_stack_resources(
 
 @mcp.tool()
 def describe_cloudformation_stack_events(
-    stack_name: str, region: str = "us-east-1", next_token: str | None = None
+    stack_name: str, region: str = DEFAULT_REGION, next_token: str | None = None
 ) -> str:
     """List a stack's events, newest first, with failure reasons. Continue with NextToken."""
     return _aws_call(
@@ -713,7 +718,7 @@ def describe_cloudformation_stack_events(
 @mcp.tool()
 def get_cloudformation_template(
     stack_name: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     stage: Literal["Original", "Processed"] = "Original",
 ) -> str:
     """Read a stack's template as submitted (Original) or after transforms (Processed)."""
@@ -728,7 +733,7 @@ def get_cloudformation_template(
 
 @mcp.tool()
 def list_cloudformation_exports(
-    region: str = "us-east-1", next_token: str | None = None
+    region: str = DEFAULT_REGION, next_token: str | None = None
 ) -> str:
     """List exported stack output values available for cross-stack imports. Continue with NextToken."""
     return _aws_call(
@@ -741,7 +746,7 @@ def list_cloudformation_exports(
 
 @mcp.tool()
 def list_cloudwatch_log_groups(
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     name_prefix: str | None = None,
     limit: int = 50,
     next_token: str | None = None,
@@ -759,7 +764,7 @@ def list_cloudwatch_log_groups(
 @mcp.tool()
 def list_cloudwatch_log_streams(
     log_group: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     name_prefix: str | None = None,
     limit: int = 50,
     next_token: str | None = None,
@@ -784,7 +789,7 @@ def list_cloudwatch_log_streams(
 def get_cloudwatch_log_events(
     log_group: str,
     log_stream: str,
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     start_time: int | None = None,
     end_time: int | None = None,
     start_from_head: bool = False,
@@ -815,7 +820,7 @@ def get_cloudwatch_log_events(
 def filter_cloudwatch_log_events(
     log_group: str,
     filter_pattern: str = "",
-    region: str = "us-east-1",
+    region: str = DEFAULT_REGION,
     start_time: int | None = None,
     end_time: int | None = None,
     log_stream_prefix: str | None = None,

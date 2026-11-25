@@ -19,7 +19,7 @@ chain may still refresh credentials or assume the role configured in your AWS pr
 
 ## Available tools
 
-Regional tools accept `region`, defaulting to `us-east-1`. Account-wide S3 bucket listing,
+Regional tools accept `region`, defaulting to `AWS_DEFAULT_REGION` (or `us-east-1` if unset). Account-wide S3 bucket listing,
 bucket location discovery, and IAM use the SDK's configured region. Cost Explorer uses
 `us-east-1`. Tools return JSON strings with AWS response metadata removed; AWS errors are
 returned with the service, operation, and error detail. Invalid limits, timestamps, and
@@ -209,6 +209,42 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` or `~/.
 ```
 
 Restart the MCP connection after updating so the client discovers the expanded tool list.
+
+### Connect to Codex
+
+Add to `~/.codex/config.toml` (shared by the Codex CLI and IDE extension):
+
+```toml
+[mcp_servers.aws-readonly]
+command = "uv"
+args = ["--directory", "/absolute/path/to/aws-readonly-mcp", "run", "aws-readonly-mcp"]
+env = { AWS_PROFILE = "my-readonly-profile", AWS_DEFAULT_REGION = "ap-southeast-2" }
+```
+
+Or register it from the CLI:
+
+```bash
+codex mcp add aws-readonly \
+  --env AWS_PROFILE=my-readonly-profile \
+  --env AWS_DEFAULT_REGION=ap-southeast-2 \
+  -- uv --directory /absolute/path/to/aws-readonly-mcp run aws-readonly-mcp
+```
+
+Run `aws login --profile my-readonly-profile` before starting Codex, then use `/mcp` in
+the TUI to confirm the tools are listed. If the server fails to start, use the absolute
+path to `uv` (`which uv`), since Codex may launch MCP servers with a reduced `PATH`.
+Sandbox settings that block network access or reads of `~/.aws` also cause credential
+errors.
+
+To inspect several accounts or environments, add one server block per profile with a
+distinct name (for example `aws-readonly-dev` and `aws-readonly-prod`).
+
+#### Region behavior
+
+Regional tools use `AWS_DEFAULT_REGION` as the default for `region` when it is set, so
+`AWS_DEFAULT_REGION = "ap-southeast-2"` makes prompts default to that region. An explicit
+`region` argument always wins. The variable is read once at startup, so restart the MCP
+server after changing it.
 
 Example prompts:
 
