@@ -202,7 +202,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` or `~/.
     "aws-readonly": {
       "command": "uv",
       "args": ["--directory", "/absolute/path/to/aws-readonly-mcp", "run", "aws-readonly-mcp"],
-      "env": { "AWS_PROFILE": "my-readonly-profile" }
+      "env": { "AWS_PROFILE": "my-readonly-profile", "AWS_DEFAULT_REGION": "ap-southeast-2" }
     }
   }
 }
@@ -230,9 +230,9 @@ codex mcp add aws-readonly \
   -- uv --directory /absolute/path/to/aws-readonly-mcp run aws-readonly-mcp
 ```
 
-Run `aws login --profile my-readonly-profile` before starting Codex, then use `/mcp` in
-the TUI to confirm the tools are listed. If the server fails to start, use the absolute
-path to `uv` (`which uv`), since Codex may launch MCP servers with a reduced `PATH`.
+Run `aws login --profile my-readonly-profile` before starting Codex (if using SSO-type login), 
+then use `/mcp` in the TUI to confirm the tools are listed. If the server fails to start, use 
+the absolute path to `uv` (`which uv`), since Codex may launch MCP servers with a reduced `PATH`.
 Sandbox settings that block network access or reads of `~/.aws` also cause credential
 errors.
 
