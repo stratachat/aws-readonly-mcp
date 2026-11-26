@@ -194,7 +194,7 @@ The MCP SDK is pinned to the 1.x API used by this server's FastMCP implementatio
 
 ### Connect to Claude Desktop
 
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json` or `~/.claude.json` on macOS:
+**macOS:** add to `~/Library/Application Support/Claude/claude_desktop_config.json` or `~/.claude.json`:
 
 ```json
 {
@@ -207,6 +207,26 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` or `~/.
   }
 }
 ```
+
+**Windows:** add to `%APPDATA%\Claude\claude_desktop_config.json` (Claude Desktop) or
+`%USERPROFILE%\.claude.json` (Claude Code). Use forward slashes in the path, or escape
+each backslash as `\\`, because backslashes are escape characters in JSON:
+
+```json
+{
+  "mcpServers": {
+    "aws-readonly": {
+      "command": "uv",
+      "args": ["--directory", "C:/Users/you/dev/aws-readonly-mcp", "run", "aws-readonly-mcp"],
+      "env": { "AWS_PROFILE": "my-readonly-profile", "AWS_DEFAULT_REGION": "ap-southeast-2" }
+    }
+  }
+}
+```
+
+If the client cannot find `uv`, set `command` to its full path (`where uv` in Command
+Prompt, `(Get-Command uv).Source` in PowerShell), for example
+`C:/Users/you/.local/bin/uv.exe`.
 
 Restart the MCP connection after updating so the client discovers the expanded tool list.
 
@@ -221,7 +241,20 @@ args = ["--directory", "/absolute/path/to/aws-readonly-mcp", "run", "aws-readonl
 env = { AWS_PROFILE = "my-readonly-profile", AWS_DEFAULT_REGION = "ap-southeast-2" }
 ```
 
-Or register it from the CLI:
+**Windows:** the file is `%USERPROFILE%\.codex\config.toml`. Use TOML single-quoted
+(literal) strings so backslashes need no escaping:
+
+```toml
+[mcp_servers.aws-readonly]
+command = "uv"
+args = ["--directory", 'C:\Users\you\dev\aws-readonly-mcp', "run", "aws-readonly-mcp"]
+env = { AWS_PROFILE = "my-readonly-profile", AWS_DEFAULT_REGION = "ap-southeast-2" }
+```
+
+If `uv` is not found, use its full path, for example `command = 'C:\Users\you\.local\bin\uv.exe'`.
+
+Or register it from the CLI (macOS/Linux shell syntax; in PowerShell use a backtick
+`` ` `` instead of `\` for line continuation):
 
 ```bash
 codex mcp add aws-readonly \
