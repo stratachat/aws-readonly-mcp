@@ -230,6 +230,54 @@ Prompt, `(Get-Command uv).Source` in PowerShell), for example
 
 Restart the MCP connection after updating so the client discovers the expanded tool list.
 
+#### Multi-Profile Support
+
+Add two entries to the claude.json file with different AWS_PROFILE ids:
+
+```json
+{
+  "mcpServers": {
+    "aws-readonly-dev": {
+      "command": "uv",
+      "args": ["--directory", "/absolute/path/to/aws-readonly-mcp", "run", "aws-readonly-mcp"],
+      "env": { "AWS_PROFILE": "my-readonly-profile-dev", "AWS_DEFAULT_REGION": "ap-southeast-2" }
+    },
+    "aws-readonly-test": {
+      "command": "uv",
+      "args": ["--directory", "/absolute/path/to/aws-readonly-mcp", "run", "aws-readonly-mcp"],
+      "env": { "AWS_PROFILE": "my-readonly-profile-test", "AWS_DEFAULT_REGION": "ap-southeast-2" }
+    }
+  }
+}
+```
+
+Setup the AWS CLI extension's ~/.aws/config file with the same profile names and correct role_arn entry (assuming the user needs to assume a role for access)
+
+```
+[profile my-readonly-profile-dev]
+role_arn = arn:aws:iam::12341234:role/mcp-readonly
+source_profile = profile-readonly-dev
+region = ap-southeast-2
+
+[profile my-readonly-profile-test]
+role_arn = arn:aws:iam::12341234:role/mcp-readonly
+source_profile = profile-readonly-test
+region = ap-southeast-2
+```
+
+Then set up the ~/.aws/credentials file with the correct access_key and secret_access_key for those profiles:
+
+```
+[profile-readonly-dev]
+aws_access_key_id = <DEV ACCESS KEY>
+aws_secret_access_key = <DEV SECRET KEY>
+
+[profile-readonly-test]
+aws_access_key_id = <TEST ACCESS KEY>
+aws_secret_access_key = <TEST SECRET KEY>
+```
+
+
 ### Connect to Codex
 
 Add to `~/.codex/config.toml` (shared by the Codex CLI and IDE extension):
@@ -285,6 +333,52 @@ Example prompts:
 - "Find ERROR messages in /ecs/my-app between these timestamps."
 - "List objects under reports/ in this bucket, inspect the metadata, and preview the latest JSON file."
 - "Which services drove my AWS bill over the last 30 days?"
+
+### Multi-profile support
+
+Add multiple mcp entries to `~/.codex/config.toml` (shared by the Codex CLI and IDE extension):
+
+```toml
+[mcp_servers.aws-readonly-dev]
+command = "uv"
+args = ["--directory", "/absolute/path/to/aws-readonly-mcp", "run", "aws-readonly-mcp"]
+env = { AWS_PROFILE = "my-readonly-profile-dev", AWS_DEFAULT_REGION = "ap-southeast-2" }
+
+[mcp_servers.aws-readonly-test]
+command = "uv"
+args = ["--directory", "/absolute/path/to/aws-readonly-mcp", "run", "aws-readonly-mcp"]
+env = { AWS_PROFILE = "my-readonly-profile-test", AWS_DEFAULT_REGION = "ap-southeast-2" }
+
+```
+
+
+Setup the AWS CLI extension's ~/.aws/config file with the same profile names and correct role_arn entry (assuming the user needs to assume a role for access)
+
+```
+[profile my-readonly-profile-dev]
+role_arn = arn:aws:iam::12341234:role/mcp-readonly
+source_profile = profile-readonly-dev
+region = ap-southeast-2
+
+[profile my-readonly-profile-test]
+role_arn = arn:aws:iam::12341234:role/mcp-readonly
+source_profile = profile-readonly-test
+region = ap-southeast-2
+```
+
+Then set up the ~/.aws/credentials file with the correct access_key and secret_access_key for those profiles:
+
+```
+[profile-readonly-dev]
+aws_access_key_id = <DEV ACCESS KEY>
+aws_secret_access_key = <DEV SECRET KEY>
+
+[profile-readonly-test]
+aws_access_key_id = <TEST ACCESS KEY>
+aws_secret_access_key = <TEST SECRET KEY>
+```
+
+
 
 ## Development
 
